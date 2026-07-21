@@ -1,0 +1,9 @@
+{
+  "id": "graph-styler",
+  "name": "Graph Styler",
+  "version": "1.0.0",
+  "minAppVersion": "1.7.0",
+  "description": "Explore your vault in a configurable, color-grouped 2D or animated 3D graph.",
+  "author": "ObsidianExpanded",
+  "isDesktopOnly": true
+}

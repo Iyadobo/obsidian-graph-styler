@@ -1,0 +1,28 @@
+{
+  "name": "obsidian-graph-styler",
+  "version": "1.0.0",
+  "description": "A polished, configurable 2D and 3D graph view for Obsidian.",
+  "main": "main.js",
+  "type": "module",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc --noEmit --skipLibCheck && node esbuild.config.mjs production",
+    "check": "tsc --noEmit --skipLibCheck"
+  },
+  "keywords": [
+    "obsidian",
+    "graph",
+    "three.js"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "three": "0.185.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.17",
+    "@types/three": "0.185.1",
+    "esbuild": "0.25.5",
+    "obsidian": "1.13.1",
+    "typescript": "^5.8.3"
+  }
+}

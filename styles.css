@@ -1,0 +1,712 @@
+.graph-styler-view {
+  --gs-shell: oklch(0.15 0.005 260);
+  --gs-panel: oklch(0.17 0.005 260);
+  --gs-border: oklch(0.26 0.006 260);
+  --gs-text: oklch(0.93 0.004 260);
+  --gs-muted: oklch(0.62 0.01 260);
+  --gs-faint: oklch(0.49 0.01 260);
+  --gs-accent: oklch(0.72 0.19 300);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 0 !important;
+  overflow: hidden;
+  color: var(--gs-text);
+  background: var(--gs-shell);
+  font-family: var(--font-interface, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+}
+
+.graph-styler-toolbar {
+  z-index: 5;
+  display: flex;
+  flex: 0 0 46px;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+  padding: 0 14px 0 18px;
+  border-bottom: 1px solid var(--gs-border);
+  background: color-mix(in oklch, var(--gs-panel) 96%, transparent);
+}
+
+.graph-styler-title-block {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.graph-styler-title-row,
+.graph-styler-actions {
+  display: flex;
+  align-items: center;
+}
+
+.graph-styler-title-row {
+  gap: 8px;
+}
+
+.graph-styler-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.graph-styler-mode {
+  padding: 1px 5px;
+  border: 1px solid color-mix(in oklch, var(--gs-accent) 44%, transparent);
+  border-radius: 999px;
+  color: var(--gs-accent);
+  background: color-mix(in oklch, var(--gs-accent) 12%, transparent);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.graph-styler-count {
+  overflow: hidden;
+  color: var(--gs-faint);
+  font-size: 10px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.graph-styler-actions {
+  gap: 5px;
+}
+
+.graph-styler-icon-button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--gs-muted);
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.graph-styler-icon-button:hover,
+.graph-styler-icon-button:focus-visible {
+  border-color: var(--gs-border);
+  color: var(--gs-text);
+  background: oklch(0.22 0.006 260);
+}
+
+.graph-styler-icon-button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.graph-styler-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, oklch(0.135 0.006 260) 0%, oklch(0.1 0.006 260) 100%);
+}
+
+.graph-styler-stage::after {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  content: "";
+  box-shadow: inset 0 0 80px rgb(0 0 0 / 18%);
+}
+
+.graph-styler-2d,
+.graph-styler-3d,
+.graph-styler-svg,
+.graph-styler-three-canvas,
+.graph-styler-three-labels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.graph-styler-svg {
+  z-index: 1;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.graph-styler-svg.is-panning,
+.graph-styler-node.is-dragging {
+  cursor: grabbing;
+}
+
+.graph-styler-node {
+  outline: none;
+  cursor: pointer;
+}
+
+.graph-styler-node-shape {
+  transition: stroke-width 120ms ease, filter 120ms ease, opacity 120ms ease;
+}
+
+.graph-styler-node:hover .graph-styler-node-shape,
+.graph-styler-node:focus-visible .graph-styler-node-shape {
+  stroke: #fff;
+  stroke-width: 2px;
+}
+
+.graph-styler-node-label {
+  pointer-events: none;
+  font-family: var(--font-interface, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+  font-weight: 500;
+  paint-order: stroke;
+  stroke: oklch(0.08 0.004 260 / 0.92);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.graph-styler-three-canvas {
+  z-index: 1;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.graph-styler-three-canvas:active {
+  cursor: grabbing;
+}
+
+.graph-styler-three-labels {
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.graph-styler-three-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 170px;
+  overflow: hidden;
+  color: oklch(0.77 0.005 260);
+  font-weight: 500;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px oklch(0.06 0 0 / 0.95), 0 0 8px oklch(0.06 0 0 / 0.8);
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform;
+}
+
+.graph-styler-three-label.is-active {
+  color: #fff;
+  font-weight: 650;
+}
+
+.graph-styler-filters {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  z-index: 8;
+  display: flex;
+  max-width: calc(100% - 32px);
+  gap: 8px;
+  overflow-x: auto;
+  pointer-events: auto;
+  scrollbar-width: none;
+}
+
+.graph-styler-control-rail {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 7;
+  display: grid;
+  width: min(218px, calc(100% - 24px));
+  gap: 11px;
+  padding: 12px;
+  border: 1px solid oklch(0.31 0.008 260 / 0.86);
+  border-radius: 11px;
+  background: oklch(0.15 0.006 260 / 0.88);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 28%);
+  backdrop-filter: blur(14px);
+}
+
+.graph-styler-control-rail.is-collapsed {
+  width: auto;
+  padding: 7px;
+}
+
+.graph-styler-control-rail-header,
+.graph-styler-control-rail-header > div,
+.graph-styler-rail-slider > div,
+.graph-styler-rail-toggle,
+.graph-styler-rail-modes {
+  display: flex;
+  align-items: center;
+}
+
+.graph-styler-control-rail-header {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.graph-styler-control-rail-header > div {
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.graph-styler-control-rail-header strong {
+  font-size: 11px;
+}
+
+.graph-styler-control-rail-header span {
+  color: var(--gs-faint);
+  font-size: 9px;
+}
+
+.graph-styler-rail-collapse,
+.graph-styler-rail-more {
+  margin: 0;
+  border: 1px solid var(--gs-border);
+  box-shadow: none;
+}
+
+.graph-styler-rail-collapse {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--gs-muted);
+  background: transparent;
+}
+
+.graph-styler-rail-collapse:hover,
+.graph-styler-rail-more:hover {
+  color: var(--gs-text);
+  background: oklch(0.23 0.008 260);
+}
+
+.graph-styler-rail-collapse svg {
+  width: 14px;
+  height: 14px;
+}
+
+.graph-styler-rail-modes {
+  gap: 3px;
+  padding: 2px;
+  border: 1px solid var(--gs-border);
+  border-radius: 7px;
+  background: oklch(0.11 0.005 260 / 0.8);
+}
+
+.graph-styler-rail-modes button {
+  flex: 1;
+  min-height: 27px;
+  margin: 0;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--gs-muted);
+  background: transparent;
+  box-shadow: none;
+  font-size: 10px;
+}
+
+.graph-styler-rail-modes button.is-active {
+  border-color: color-mix(in oklch, var(--gs-accent) 60%, transparent);
+  color: oklch(0.88 0.08 300);
+  background: color-mix(in oklch, var(--gs-accent) 14%, transparent);
+}
+
+.graph-styler-rail-slider {
+  display: grid;
+  gap: 4px;
+}
+
+.graph-styler-rail-slider > div,
+.graph-styler-rail-toggle {
+  justify-content: space-between;
+  color: var(--gs-muted);
+  font-size: 10px;
+}
+
+.graph-styler-rail-slider > div span:last-child {
+  color: var(--gs-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.graph-styler-rail-slider input {
+  width: 100%;
+  margin: 0;
+}
+
+.graph-styler-rail-toggle input {
+  margin: 0;
+}
+
+.graph-styler-rail-more {
+  width: 100%;
+  min-height: 29px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--gs-muted);
+  background: transparent;
+  font-size: 10px;
+}
+
+.graph-styler-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.graph-styler-filter {
+  min-height: 27px;
+  margin: 0;
+  padding: 5px 10px;
+  border: 1px solid oklch(0.28 0.006 260);
+  border-radius: 14px;
+  color: oklch(0.63 0.01 260);
+  background: oklch(0.2 0.006 260 / 0.9);
+  box-shadow: 0 3px 14px rgb(0 0 0 / 12%);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.graph-styler-filter:hover {
+  color: var(--gs-text);
+  border-color: oklch(0.4 0.01 280);
+}
+
+.graph-styler-filter.is-active {
+  color: oklch(0.86 0.07 300);
+  border-color: color-mix(in oklch, var(--gs-accent) 58%, var(--gs-border));
+  background: color-mix(in oklch, var(--gs-accent) 16%, oklch(0.2 0.006 260 / 0.92));
+}
+
+.graph-styler-empty {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  width: min(340px, calc(100% - 48px));
+  flex-direction: column;
+  align-items: center;
+  padding: 28px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--gs-border);
+  border-radius: 14px;
+  color: var(--gs-text);
+  background: oklch(0.17 0.005 260 / 0.82);
+  text-align: center;
+  backdrop-filter: blur(12px);
+}
+
+.graph-styler-empty-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 8px;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--gs-accent);
+  background: color-mix(in oklch, var(--gs-accent) 14%, transparent);
+}
+
+.graph-styler-empty h3 {
+  margin: 4px 0;
+  font-size: 16px;
+}
+
+.graph-styler-empty p {
+  margin: 0;
+  color: var(--gs-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Settings */
+.graph-styler-settings {
+  --gs-accent: oklch(0.72 0.19 300);
+}
+
+.graph-styler-settings-hero {
+  margin: -4px 0 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.graph-styler-settings-hero h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+}
+
+.graph-styler-settings-hero p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.graph-styler-preview {
+  margin: 0 0 18px;
+  padding: 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--background-secondary);
+}
+
+.graph-styler-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.graph-styler-preview-header > div {
+  display: grid;
+  gap: 2px;
+}
+
+.graph-styler-preview-header strong {
+  font-size: 12px;
+}
+
+.graph-styler-preview-header span {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.graph-styler-preview-header button {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.graph-styler-preview-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  border-radius: 8px;
+}
+
+.graph-styler-preview-canvas text {
+  font-family: var(--font-interface, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+  paint-order: stroke;
+  stroke: #0d0e14;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+.graph-styler-section-title {
+  margin: 22px 0 6px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.graph-styler-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 8px 0 4px;
+}
+
+.graph-styler-preset {
+  display: flex;
+  min-height: 58px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 11px;
+  border: 1.5px solid var(--background-modifier-border);
+  border-radius: 8px;
+  color: var(--text-normal);
+  background: var(--background-secondary);
+  box-shadow: none;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.graph-styler-preset:hover,
+.graph-styler-preset:focus-visible {
+  border-color: var(--background-modifier-border-hover);
+  background: var(--background-modifier-hover);
+}
+
+.graph-styler-preset.is-active {
+  border-color: var(--gs-accent);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--gs-accent) 18%, transparent);
+}
+
+.graph-styler-preset-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.graph-styler-preset-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 5px color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.graph-styler-group-list {
+  margin-top: 2px;
+}
+
+.graph-styler-group-setting {
+  gap: 8px;
+  padding: 7px 0;
+}
+
+.graph-styler-group-setting .setting-item-control {
+  width: 100%;
+  flex-wrap: nowrap;
+  justify-content: stretch;
+}
+
+.graph-styler-group-setting input[type="color"] {
+  flex: 0 0 auto;
+}
+
+.graph-styler-group-setting input[type="text"] {
+  min-width: 0;
+}
+
+.graph-styler-group-setting input[type="text"]:first-of-type {
+  flex: 0 1 125px;
+}
+
+.graph-styler-group-setting input[type="text"]:nth-of-type(2) {
+  flex: 1 1 210px;
+}
+
+.graph-styler-segmented,
+.graph-styler-shapes {
+  display: flex;
+  padding: 2px;
+  gap: 3px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-secondary);
+}
+
+.graph-styler-segmented button,
+.graph-styler-shapes button {
+  min-height: 30px;
+  margin: 0;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text-muted);
+  background: transparent;
+  box-shadow: none;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.graph-styler-segmented button:hover,
+.graph-styler-shapes button:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
+
+.graph-styler-segmented button.is-active,
+.graph-styler-shapes button.is-active {
+  color: var(--gs-accent);
+  border-color: color-mix(in oklch, var(--gs-accent) 70%, transparent);
+  background: color-mix(in oklch, var(--gs-accent) 14%, transparent);
+}
+
+.graph-styler-shapes button {
+  display: grid;
+  width: 38px;
+  place-items: center;
+}
+
+.graph-styler-shape {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+}
+
+.graph-styler-shape-circle {
+  border-radius: 50%;
+}
+
+.graph-styler-shape-square {
+  border-radius: 4px;
+}
+
+.graph-styler-shape-diamond {
+  transform: rotate(45deg) scale(0.78);
+  border-radius: 1px;
+}
+
+.graph-styler-shape-hexagon {
+  clip-path: polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0 50%);
+}
+
+@media (max-width: 620px) {
+  .graph-styler-toolbar {
+    padding-inline: 12px 8px;
+  }
+
+  .graph-styler-filters {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+  }
+
+  .graph-styler-control-rail {
+    top: 8px;
+    right: 8px;
+    width: 204px;
+  }
+
+  .graph-styler-group-setting .setting-item-control,
+  .graph-styler-settings .setting-item {
+    align-items: stretch;
+  }
+
+  .graph-styler-group-setting .setting-item-control {
+    flex-wrap: wrap;
+  }
+
+  .graph-styler-group-setting input[type="text"] {
+    flex: 1 1 180px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-styler-node-shape,
+  .graph-styler-icon-button,
+  .graph-styler-filter {
+    transition: none;
+  }
+}

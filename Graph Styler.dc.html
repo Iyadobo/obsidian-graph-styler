@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  input[type="range"] { -webkit-appearance: none; height: 4px; border-radius: 2px; background: oklch(0.3 0.006 260); }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: oklch(0.72 0.19 300); cursor: pointer; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.184.0/build/three.module.js",
+    "three/addons/controls/OrbitControls.js": "https://unpkg.com/three@0.184.0/examples/jsm/controls/OrbitControls.js"
+  },
+  "integrity": {
+    "https://unpkg.com/three@0.184.0/build/three.module.js": "sha384-8FCZ1eVO6it4+pbec2aDtnTrwjWXZLJRC+MAGCIPDgsYnUrl/E0A2YlF8ioMKI/J",
+    "https://unpkg.com/three@0.184.0/build/three.core.js": "sha384-dw2ooPewaEIrAgl6oFDBmmBWCE9oW9LxRGcfwZ0hLvEprzo202wXl7vCYHRlSnOT",
+    "https://unpkg.com/three@0.184.0/examples/jsm/controls/OrbitControls.js": "sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9"
+  }
+}
+</script>
+</helmet>
+
+<div style="width:1440px;height:900px;display:flex;background:oklch(0.15 0.005 260);color:oklch(0.93 0.004 260);overflow:hidden;position:relative">
+
+  <div style="width:56px;background:oklch(0.13 0.005 260);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:10px;border-right:1px solid oklch(0.26 0.006 260)">
+    <div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center"><div style="width:14px;height:14px;border:2px solid oklch(0.55 0.01 260);border-radius:3px"></div></div>
+    <div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center"><div style="width:12px;height:12px;border:2px solid oklch(0.55 0.01 260);border-radius:50%"></div></div>
+    <div style="width:32px;height:32px;border-radius:8px;background:oklch(0.72 0.19 300 / 0.18);display:flex;align-items:center;justify-content:center"><div style="width:12px;height:12px;background:oklch(0.72 0.19 300);transform:rotate(45deg)"></div></div>
+    <div style="flex:1"></div>
+    <div onClick="{{ toggleSettings }}" style="width:32px;height:32px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center"><div style="width:12px;height:12px;border-radius:50%;border:2px solid oklch(0.55 0.01 260)"></div></div>
+  </div>
+
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+    <div style="height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid oklch(0.26 0.006 260);background:oklch(0.17 0.005 260)">
+      <div style="font-size:13px;color:oklch(0.6 0.01 260)">My Vault / Graph View</div>
+      <div onClick="{{ toggleSettings }}" style="font-size:12px;color:oklch(0.72 0.19 300);cursor:pointer;padding:5px 10px;border-radius:6px;border:1px solid oklch(0.72 0.19 300 / 0.4)">Settings</div>
+    </div>
+
+    <div style="flex:1;position:relative;background:radial-gradient(ellipse at 50% 45%, oklch(0.135 0.006 260) 0%, oklch(0.1 0.006 260) 100%);overflow:hidden">
+      <sc-if value="{{ view3D }}" hint-placeholder-val="{{ true }}">
+        <canvas ref="{{ canvasRef }}" style="position:absolute;inset:0;width:100%;height:100%;display:block"></canvas>
+      </sc-if>
+      <sc-if value="{{ notView3D }}" hint-placeholder-val="{{ false }}">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+        <sc-for list="{{ edges }}" as="e" hint-placeholder-count="33">
+          <path d="{{ e.path }}" stroke="{{ e.color }}" strokeWidth="{{ e.strokeWidth }}" fill="none" vectorEffect="non-scaling-stroke" opacity="{{ e.opacity }}"></path>
+        </sc-for>
+      </svg>
+
+      <sc-for list="{{ nodes }}" as="n" hint-placeholder-count="26">
+        <div style="position:absolute;left:{{ n.x }}%;top:{{ n.y }}%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px">
+          <div style="{{ n.style }}"></div>
+          <sc-if value="{{ n.showLabel }}" hint-placeholder-val="{{ true }}">
+            <div style="font-size:{{ labelFontSize }}px;color:{{ n.labelColor }};white-space:nowrap;text-shadow:0 1px 3px oklch(0.1 0 0 / 0.8)">{{ n.label }}</div>
+          </sc-if>
+        </div>
+      </sc-for>
+      </sc-if>
+
+      <div style="position:absolute;left:16px;bottom:16px;display:flex;gap:8px">
+        <div style="font-size:11px;padding:6px 10px;border-radius:14px;background:oklch(0.2 0.006 260 / 0.9);border:1px solid oklch(0.28 0.006 260);color:oklch(0.65 0.01 260)">Tags</div>
+        <div style="font-size:11px;padding:6px 10px;border-radius:14px;background:oklch(0.2 0.006 260 / 0.9);border:1px solid oklch(0.28 0.006 260);color:oklch(0.65 0.01 260)">Attachments</div>
+        <div style="font-size:11px;padding:6px 10px;border-radius:14px;background:oklch(0.2 0.006 260 / 0.9);border:1px solid oklch(0.28 0.006 260);color:oklch(0.65 0.01 260)">Existing files</div>
+      </div>
+    </div>
+  </div>
+
+  <sc-if value="{{ settingsOpen }}" hint-placeholder-val="{{ true }}">
+    <div style="width:400px;flex:0 0 400px;background:oklch(0.17 0.005 260);border-left:1px solid oklch(0.26 0.006 260);display:flex;flex-direction:column;overflow-y:auto">
+      <div style="padding:18px 20px 14px;border-bottom:1px solid oklch(0.26 0.006 260)">
+        <div style="font-size:11px;color:oklch(0.5 0.01 260);margin-bottom:6px">Settings / Community plugins / Graph Styler</div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-size:16px;font-weight:600">Graph Styler</div>
+            <div style="font-size:12px;color:oklch(0.55 0.01 260)">by ObsidianExpanded</div>
+          </div>
+          <div onClick="{{ toggleSettings }}" style="cursor:pointer;color:oklch(0.5 0.01 260);font-size:18px;line-height:1;padding:4px">&times;</div>
+        </div>
+      </div>
+
+      <div style="padding:18px 20px;border-bottom:1px solid oklch(0.26 0.006 260);display:flex;flex-direction:column;gap:14px">
+        <div style="font-size:12px;font-weight:600;color:oklch(0.8 0.005 260);text-transform:uppercase;letter-spacing:.04em">View</div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-size:13px">3D graph</div>
+            <div style="font-size:11px;color:oklch(0.5 0.01 260)">Floating depth view with glow</div>
+          </div>
+          <div onClick="{{ toggleView3D }}" style="{{ view3DToggleBg }}"><div style="{{ view3DToggleKnob }}"></div></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="font-size:13px">Auto-rotate</div>
+          <div onClick="{{ toggleAutoRotate }}" style="{{ autoRotateToggleBg }}"><div style="{{ autoRotateToggleKnob }}"></div></div>
+        </div>
+      </div>
+
+      <div style="padding:18px 20px;border-bottom:1px solid oklch(0.26 0.006 260)">
+        <div style="font-size:12px;font-weight:600;color:oklch(0.8 0.005 260);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Presets</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <sc-for list="{{ presetCards }}" as="p" hint-placeholder-count="4">
+            <div onClick="{{ p.select }}" style="{{ p.cardStyle }}">
+              <div style="display:flex;gap:4px">
+                <sc-for list="{{ p.dots }}" as="dot" hint-placeholder-count="5">
+                  <div style="width:9px;height:9px;border-radius:50%;background:{{ dot }}"></div>
+                </sc-for>
+              </div>
+              <div style="font-size:12px;color:oklch(0.85 0.005 260)">{{ p.label }}</div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="padding:18px 20px;border-bottom:1px solid oklch(0.26 0.006 260)">
+        <div style="font-size:12px;font-weight:600;color:oklch(0.8 0.005 260);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Color Groups</div>
+        <sc-for list="{{ groupRows }}" as="g" hint-placeholder-count="5">
+          <div style="display:flex;align-items:center;gap:10px;padding:7px 0">
+            <div style="width:12px;height:12px;border-radius:50%;background:{{ g.color }};flex:0 0 12px"></div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13px">{{ g.name }}</div>
+              <div style="font-size:11px;color:oklch(0.5 0.01 260)">{{ g.rule }}</div>
+            </div>
+            <div style="font-size:12px;color:oklch(0.45 0.01 260);cursor:pointer">Remove</div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="padding:18px 20px;border-bottom:1px solid oklch(0.26 0.006 260);display:flex;flex-direction:column;gap:14px">
+        <div style="font-size:12px;font-weight:600;color:oklch(0.8 0.005 260);text-transform:uppercase;letter-spacing:.04em">Node Size</div>
+        <div style="display:flex;gap:6px">
+          <sc-for list="{{ sizeByOptions }}" as="o" hint-placeholder-count="3">
+            <div onClick="{{ o.select }}" style="{{ o.pillStyle }}">{{ o.label }}</div>
+          </sc-for>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:oklch(0.6 0.01 260);margin-bottom:6px"><span>Size scale</span><span>{{ sizeScaleLabel }}</span></div>
+          <input type="range" min="0.5" max="2" step="0.1" value="{{ sizeScale }}" onInput="{{ onSizeScale }}" style="width:100%"></input>
+        </div>
+      </div>
+
+      <div style="padding:18px 20px;border-bottom:1px solid oklch(0.26 0.006 260);display:flex;flex-direction:column;gap:14px">
+        <div style="font-size:12px;font-weight:600;color:oklch(0.8 0.005 260);text-transform:uppercase;letter-spacing:.04em">Edges</div>
+        <div style="display:flex;gap:6px">
+          <sc-for list="{{ edgeColorOptions }}" as="o" hint-placeholder-count="2">
+            <div onClick="{{ o.select }}" style="{{ o.pillStyle }}">{{ o.label }}</div>
+          </sc-for>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:oklch(0.6 0.01 260);margin-bottom:6px"><span>Thickness</span><span>{{ edgeThicknessLabel }}</span></div>
+          <input type="range" min="0.5" max="2.5" step="0.1" value="{{ edgeThickness }}" onInput="{{ onEdgeThickness }}" style="width:100%"></input>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="font-size:13px">Curved lines</div>
+          <div onClick="{{ toggleCurved }}" style="{{ curvedToggleBg }}"><div style="{{ curvedToggleKnob }}"></div></div>
+        </div>
+      </div>
+
+      <div style="padding:18px 20px;border-bottom:1px solid oklch(0.26 0.006 260);display:flex;flex-direction:column;gap:14px">
+        <div style="font-size:12px;font-weight:600;color:oklch(0.8 0.005 260);text-transform:uppercase;letter-spacing:.04em">Labels</div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="font-size:13px">Show all labels</div>
+          <div onClick="{{ toggleLabels }}" style="{{ labelsToggleBg }}"><div style="{{ labelsToggleKnob }}"></div></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="font-size:13px">Always show open note</div>
+          <div onClick="{{ toggleOpenNote }}" style="{{ openToggleBg }}"><div style="{{ openToggleKnob }}"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:oklch(0.6 0.01 260);margin-bottom:6px"><span>Font size</span><span>{{ labelFontSize }}px</span></div>
+          <input type="range" min="9" max="16" step="1" value="{{ labelFontSize }}" onInput="{{ onFontSize }}" style="width:100%"></input>
+        </div>
+      </div>
+
+      <div style="padding:18px 20px 24px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:12px;font-weight:600;color:oklch(0.8 0.005 260);text-transform:uppercase;letter-spacing:.04em">Node Shape</div>
+        <div style="display:flex;gap:10px">
+          <sc-for list="{{ shapeOptions }}" as="o" hint-placeholder-count="4">
+            <div onClick="{{ o.select }}" style="{{ o.boxStyle }}"><div style="{{ o.glyphStyle }}"></div></div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;initialPreset&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;forest&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;options&quot;:[&quot;sunset&quot;,&quot;forest&quot;,&quot;nebula&quot;,&quot;mono&quot;],&quot;section&quot;:&quot;Defaults&quot;},&quot;defaultShape&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;circle&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;options&quot;:[&quot;circle&quot;,&quot;square&quot;,&quot;diamond&quot;,&quot;hexagon&quot;],&quot;section&quot;:&quot;Defaults&quot;},&quot;settingsOpenByDefault&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Defaults&quot;}}">
+const NODES = [
+  {x:18,y:18,d:30,g:0,label:'Website Redesign'},{x:28,y:12,d:22,g:0,label:'Q3 Roadmap'},{x:35,y:22,d:26,g:0,label:'Client Brief'},
+  {x:22,y:30,d:18,g:0,label:'Budget'},{x:12,y:28,d:22,g:0,label:'Timeline'},{x:30,y:32,d:34,g:0,label:'Launch Plan'},
+  {x:68,y:14,d:26,g:1,label:'Competitor Scan'},{x:78,y:10,d:22,g:1,label:'User Interviews'},{x:82,y:22,d:30,g:1,label:'Market Notes'},
+  {x:72,y:26,d:18,g:1,label:'Survey Data'},{x:60,y:20,d:22,g:1,label:'Trends 2026'},{x:88,y:16,d:18,g:1,label:'Case Studies'},
+  {x:18,y:68,d:26,g:2,label:'Daily Log'},{x:26,y:78,d:22,g:2,label:'Weekly Review'},{x:14,y:80,d:18,g:2,label:'Gratitude'},
+  {x:32,y:70,d:30,g:2,label:'Habits'},{x:10,y:60,d:18,g:2,label:'Morning Pages'},{x:24,y:62,d:22,g:2,label:'Reflections'},
+  {x:66,y:74,d:26,g:3,label:'Team'},{x:74,y:82,d:22,g:3,label:'Mentors'},{x:60,y:84,d:18,g:3,label:'Family'},
+  {x:80,y:68,d:30,g:3,label:'Collaborators'},{x:70,y:64,d:18,g:3,label:'Contacts'},
+  {x:46,y:44,d:26,g:4,label:'Big Ideas',open:true},{x:54,y:52,d:22,g:4,label:'Random Sparks'},{x:48,y:58,d:18,g:4,label:'Someday Maybe'}
+];
+const EDGES = [[0,1],[0,2],[2,5],[3,4],[3,0],[5,2],[6,7],[7,8],[8,9],[9,10],[10,6],[11,8],[12,13],[13,15],[12,16],[16,17],[17,15],[14,13],
+  [18,19],[18,21],[21,22],[22,18],[19,20],[20,18],[23,24],[24,25],[23,25],[23,5],[23,10],[25,15],[24,18],[23,2],[24,9]];
+const GROUPS = [{name:'Projects',rule:'folder: Projects/'},{name:'Research',rule:'tag: #research'},{name:'Journal',rule:'folder: Journal/'},{name:'People',rule:'tag: #people'},{name:'Ideas',rule:'tag: #idea'}];
+const PRESETS = {
+  sunset:{label:'Sunset',c:['oklch(0.72 0.19 30)','oklch(0.74 0.18 60)','oklch(0.68 0.2 10)','oklch(0.72 0.17 340)','oklch(0.76 0.17 90)']},
+  forest:{label:'Forest',c:['oklch(0.72 0.16 150)','oklch(0.7 0.15 170)','oklch(0.74 0.17 120)','oklch(0.68 0.14 90)','oklch(0.72 0.15 190)']},
+  nebula:{label:'Nebula',c:['oklch(0.72 0.19 300)','oklch(0.68 0.19 260)','oklch(0.74 0.18 330)','oklch(0.7 0.17 220)','oklch(0.72 0.18 280)']},
+  mono:{label:'Mono',c:['oklch(0.8 0.15 300)','oklch(0.68 0.16 300)','oklch(0.58 0.16 300)','oklch(0.48 0.15 300)','oklch(0.38 0.13 300)']}
+};
+const ACCENT = 'oklch(0.72 0.19 300)';
+const NEUTRAL = 'oklch(0.5 0.01 260 / 0.35)';
+
+function toggleStyle(on){
+  return 'width:36px;height:20px;border-radius:10px;cursor:pointer;position:relative;transition:background .15s;background:' + (on ? ACCENT : 'oklch(0.3 0.006 260)');
+}
+function knobStyle(on){
+  return 'width:16px;height:16px;border-radius:50%;background:#fff;position:absolute;top:2px;transition:left .15s;left:' + (on ? '18px' : '2px');
+}
+const _colorCache = {};
+let _colorCanvas;
+function resolveColor(str) {
+  if (_colorCache[str]) return _colorCache[str];
+  if (!_colorCanvas) _colorCanvas = document.createElement('canvas');
+  const ctx = _colorCanvas.getContext('2d');
+  ctx.fillStyle = str;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+  _colorCache[str] = hex;
+  return hex;
+}
+
+function pillStyle(active){
+  return 'font-size:11px;padding:6px 10px;border-radius:6px;cursor:pointer;flex:1;text-align:center;' + (active ? ('background:' + ACCENT + ' / 0.2;color:' + ACCENT + ';border:1px solid ' + ACCENT) : 'background:oklch(0.22 0.006 260);color:oklch(0.6 0.01 260);border:1px solid oklch(0.28 0.006 260)');
+}
+
+class Component extends DCLogic {
+  constructor(props){
+    super(props);
+    this.state = {
+      preset: props?.initialPreset || 'nebula',
+      shape: props?.defaultShape || 'circle',
+      settingsOpen: props?.settingsOpenByDefault ?? true,
+      showLabels: true,
+      alwaysShowOpen: true,
+      curvedEdges: true,
+      edgeColorMode: 'group',
+      sizeBy: 'Connections',
+      sizeScale: 1,
+      edgeThickness: 1,
+      labelFontSize: 11,
+      view3D: true,
+      autoRotate: true
+    };
+  }
+
+  componentDidUpdate(prevProps, prevState) {
+    if (this._three && this.state.view3D) {
+      const rebuildKeys = ['preset', 'shape', 'edgeColorMode', 'sizeScale', 'edgeThickness'];
+      if (rebuildKeys.some(k => prevState[k] !== this.state[k])) this.buildScene();
+      if (prevState.autoRotate !== this.state.autoRotate) this._three.controls.autoRotate = this.state.autoRotate;
+    }
+  }
+
+  componentWillUnmount() {
+    this.disposeThree();
+  }
+
+  makeGlowTexture(THREE) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.4, 'rgba(255,255,255,0.45)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }
+
+  shapeGeometry(THREE, shape, scale) {
+    const r = 0.55 + 0.55 * scale;
+    if (shape === 'square') return new THREE.BoxGeometry(r * 1.5, r * 1.5, r * 1.5);
+    if (shape === 'diamond') return new THREE.OctahedronGeometry(r * 1.15);
+    if (shape === 'hexagon') return new THREE.CylinderGeometry(r, r, r * 0.85, 6);
+    return new THREE.SphereGeometry(r, 20, 20);
+  }
+
+  async initThree() {
+    if (this._three || !this.canvasEl) return;
+    const THREE = await import('three');
+    const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+    this._THREE = THREE;
+    const canvas = this.canvasEl;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0a0a12, 0.026);
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+    camera.position.set(0, 3, 25);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.autoRotate = this.state.autoRotate;
+    controls.autoRotateSpeed = 0.7;
+    controls.minDistance = 10;
+    controls.maxDistance = 48;
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    const pl = new THREE.PointLight(0xffffff, 1.1, 90);
+    pl.position.set(10, 15, 20);
+    scene.add(pl);
+
+    const starGeo = new THREE.BufferGeometry();
+    const cnt = 200;
+    const pos = new Float32Array(cnt * 3);
+    for (let i = 0; i < cnt; i++) {
+      const r = 28 + Math.random() * 30;
+      const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+      pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+      pos[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th);
+      pos[i * 3 + 2] = r * Math.cos(ph);
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.12, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+    scene.add(stars);
+    this.stars = stars;
+
+    this.glowTexture = this.makeGlowTexture(THREE);
+    this.group = new THREE.Group();
+    scene.add(this.group);
+    this._three = { renderer, scene, camera, controls };
+    this._clock = new THREE.Clock();
+    this.buildScene();
+    this._ro = new ResizeObserver(() => this.onResize());
+    this._ro.observe(canvas.parentElement);
+    this.onResize();
+    this.animate();
+  }
+
+  disposeThree() {
+    if (this._raf) cancelAnimationFrame(this._raf);
+    this._ro?.disconnect();
+    if (this._three) {
+      this._three.controls.dispose();
+      this._three.renderer.dispose();
+    }
+    this._three = null;
+    this._nodeMeshes = null;
+    this.edgeLines = null;
+  }
+
+  onResize() {
+    if (!this._three || !this.canvasEl) return;
+    const parent = this.canvasEl.parentElement;
+    const w = parent.clientWidth, h = parent.clientHeight;
+    if (!w || !h) return;
+    this._three.renderer.setSize(w, h, false);
+    this._three.camera.aspect = w / h;
+    this._three.camera.updateProjectionMatrix();
+  }
+
+  buildScene() {
+    const THREE = this._THREE;
+    if (!THREE || !this.group) return;
+    const st = this.state;
+    const palette = PRESETS[st.preset].c;
+    const GROUP_Z = [-6, 6, -9, 7, 0];
+
+    if (this._nodeMeshes) this._nodeMeshes.forEach(nm => { this.group.remove(nm.mesh); this.group.remove(nm.glow); nm.mesh.geometry.dispose(); nm.mesh.material.dispose(); nm.glow.material.dispose(); });
+    if (this.edgeLines) this.edgeLines.forEach(l => { this.group.remove(l.line); l.line.geometry.dispose(); l.line.material.dispose(); });
+
+    this._nodeMeshes = NODES.map((n, i) => {
+      const color = resolveColor(palette[n.g]);
+      const scale = (n.d / 34) * st.sizeScale;
+      const geo = this.shapeGeometry(THREE, st.shape, scale);
+      const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: n.open ? 1.1 : 0.55, roughness: 0.35, metalness: 0.15 });
+      const mesh = new THREE.Mesh(geo, mat);
+      const X = (n.x - 50) / 50 * 11, Y = -(n.y - 50) / 50 * 8, Z = GROUP_Z[n.g] + ((i % 3) - 1) * 2.5;
+      mesh.position.set(X, Y, Z);
+      this.group.add(mesh);
+      const glowBase = scale * 3.2 * (n.open ? 1.6 : 1);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTexture, color, transparent: true, opacity: n.open ? 0.9 : 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+      glow.scale.set(glowBase, glowBase, 1);
+      glow.position.copy(mesh.position);
+      this.group.add(glow);
+      return { mesh, glow, glowBase, baseY: Y, speed: 0.5 + Math.random() * 0.5, phase: i * 0.7 };
+    });
+
+    this.edgeLines = EDGES.map(([a, b]) => {
+      const color = new THREE.Color(resolveColor(palette[NODES[a].g]));
+      const geometry = new THREE.BufferGeometry().setFromPoints([this._nodeMeshes[a].mesh.position, this._nodeMeshes[b].mesh.position]);
+      const material = new THREE.LineBasicMaterial({ color, transparent: true, opacity: st.edgeColorMode === 'group' ? 0.45 : 0.22 });
+      const line = new THREE.Line(geometry, material);
+      this.group.add(line);
+      return { line, a, b };
+    });
+  }
+
+  animate() {
+    this._raf = requestAnimationFrame(() => this.animate());
+    if (!this._three) return;
+    const t = this._clock.getElapsedTime();
+    if (this._nodeMeshes) {
+      this._nodeMeshes.forEach(nm => {
+        nm.mesh.position.y = nm.baseY + Math.sin(t * nm.speed + nm.phase) * 0.5;
+        nm.glow.position.copy(nm.mesh.position);
+        const s = 1 + Math.sin(t * nm.speed * 1.3 + nm.phase) * 0.15;
+        nm.glow.scale.set(nm.glowBase * s, nm.glowBase * s, 1);
+      });
+    }
+    if (this.edgeLines) this.edgeLines.forEach(({ line, a, b }) => line.geometry.setFromPoints([this._nodeMeshes[a].mesh.position, this._nodeMeshes[b].mesh.position]));
+    if (this.stars) this.stars.rotation.y += 0.0006;
+    this._three.controls.update();
+    this._three.renderer.render(this._three.scene, this._three.camera);
+  }
+
+  shapeCss(px){
+    const s = this.state.shape;
+    if (s === 'square') return {borderRadius:'6px', clipPath:'none'};
+    if (s === 'diamond') return {borderRadius:'0', clipPath:'polygon(50% 0,100% 50%,50% 100%,0 50%)'};
+    if (s === 'hexagon') return {borderRadius:'0', clipPath:'polygon(25% 6%,75% 6%,100% 50%,75% 94%,25% 94%,0 50%)'};
+    return {borderRadius:'50%', clipPath:'none'};
+  }
+
+  renderVals(){
+    const st = this.state;
+    const palette = PRESETS[st.preset].c;
+
+    const nodes = NODES.map(n => {
+      const color = palette[n.g];
+      const diameter = Math.round(n.d * st.sizeScale);
+      const shape = this.shapeCss();
+      const showLabel = st.showLabels || (n.open && st.alwaysShowOpen);
+      const shadow = n.open ? ('0 0 ' + Math.round(diameter*0.7) + 'px ' + color) : ('0 0 ' + Math.round(diameter*0.35) + 'px ' + color + ' / 0.5');
+      const border = n.open ? ('2px solid white') : 'none';
+      const style = 'width:' + diameter + 'px;height:' + diameter + 'px;background:' + color + ';border-radius:' + shape.borderRadius + ';clip-path:' + shape.clipPath + ';box-shadow:' + shadow + ';border:' + border + ';';
+      return {x:n.x, y:n.y, label:n.label, showLabel, style, labelColor: n.open ? '#fff' : 'oklch(0.75 0.005 260)'};
+    });
+
+    const edges = EDGES.map(([a,b], i) => {
+      const na = NODES[a], nb = NODES[b];
+      const color = st.edgeColorMode === 'group' ? palette[na.g].replace(')', ' / 0.55)') : NEUTRAL;
+      let path;
+      if (st.curvedEdges) {
+        const mx = (na.x + nb.x)/2, my = (na.y + nb.y)/2;
+        const dx = nb.x - na.x, dy = nb.y - na.y;
+        const dir = i % 2 ? 1 : -1;
+        const cx = mx + dir * -dy * 0.12, cy = my + dir * dx * 0.12;
+        path = 'M ' + na.x + ' ' + na.y + ' Q ' + cx + ' ' + cy + ' ' + nb.x + ' ' + nb.y;
+      } else {
+        path = 'M ' + na.x + ' ' + na.y + ' L ' + nb.x + ' ' + nb.y;
+      }
+      return {path, color, strokeWidth: 1.2 * st.edgeThickness, opacity: 0.8};
+    });
+
+    const groupRows = GROUPS.map((g, i) => ({name: g.name, rule: g.rule, color: palette[i]}));
+
+    const presetCards = Object.keys(PRESETS).map(key => {
+      const active = st.preset === key;
+      return {
+        label: PRESETS[key].label,
+        dots: PRESETS[key].c,
+        select: () => this.setState({preset: key}),
+        cardStyle: 'flex:1;min-width:110px;padding:10px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;gap:8px;background:oklch(0.2 0.006 260);border:1.5px solid ' + (active ? ACCENT : 'oklch(0.28 0.006 260)')
+      };
+    });
+
+    const sizeByOptions = ['Connections','Backlinks','Fixed'].map(label => ({
+      label, select: () => this.setState({sizeBy: label}), pillStyle: pillStyle(st.sizeBy === label)
+    }));
+    const edgeColorOptions = [{key:'group',label:'By Group'},{key:'neutral',label:'Neutral'}].map(o => ({
+      label: o.label, select: () => this.setState({edgeColorMode: o.key}), pillStyle: pillStyle(st.edgeColorMode === o.key)
+    }));
+    const shapeOptions = ['circle','square','diamond','hexagon'].map(key => {
+      const active = st.shape === key;
+      const clip = key === 'circle' ? 'none' : key === 'square' ? 'none' : key === 'diamond' ? 'polygon(50% 0,100% 50%,50% 100%,0 50%)' : 'polygon(25% 6%,75% 6%,100% 50%,75% 94%,25% 94%,0 50%)';
+      const radius = key === 'circle' ? '50%' : key === 'square' ? '5px' : '0';
+      return {
+        select: () => this.setState({shape: key}),
+        boxStyle: 'flex:1;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:oklch(0.2 0.006 260);border:1.5px solid ' + (active ? ACCENT : 'oklch(0.28 0.006 260)'),
+        glyphStyle: 'width:18px;height:18px;background:' + (active ? ACCENT : 'oklch(0.55 0.01 260)') + ';border-radius:' + radius + ';clip-path:' + clip
+      };
+    });
+
+    return {
+      nodes, edges, groupRows, presetCards, sizeByOptions, edgeColorOptions, shapeOptions,
+      settingsOpen: st.settingsOpen,
+      view3D: st.view3D, notView3D: !st.view3D,
+      canvasRef: el => { this.canvasEl = el; if (el) this.initThree(); else this.disposeThree(); },
+      toggleView3D: () => this.setState(s => ({view3D: !s.view3D})),
+      toggleAutoRotate: () => this.setState(s => ({autoRotate: !s.autoRotate})),
+      view3DToggleBg: toggleStyle(st.view3D), view3DToggleKnob: knobStyle(st.view3D),
+      autoRotateToggleBg: toggleStyle(st.autoRotate), autoRotateToggleKnob: knobStyle(st.autoRotate),
+      toggleSettings: () => this.setState(s => ({settingsOpen: !s.settingsOpen})),
+      labelFontSize: st.labelFontSize,
+      sizeScale: st.sizeScale, sizeScaleLabel: st.sizeScale.toFixed(1) + 'x',
+      edgeThickness: st.edgeThickness, edgeThicknessLabel: st.edgeThickness.toFixed(1) + 'x',
+      onSizeScale: e => this.setState({sizeScale: parseFloat(e.target.value)}),
+      onEdgeThickness: e => this.setState({edgeThickness: parseFloat(e.target.value)}),
+      onFontSize: e => this.setState({labelFontSize: parseInt(e.target.value, 10)}),
+      toggleLabels: () => this.setState(s => ({showLabels: !s.showLabels})),
+      toggleOpenNote: () => this.setState(s => ({alwaysShowOpen: !s.alwaysShowOpen})),
+      toggleCurved: () => this.setState(s => ({curvedEdges: !s.curvedEdges})),
+      labelsToggleBg: toggleStyle(st.showLabels), labelsToggleKnob: knobStyle(st.showLabels),
+      openToggleBg: toggleStyle(st.alwaysShowOpen), openToggleKnob: knobStyle(st.alwaysShowOpen),
+      curvedToggleBg: toggleStyle(st.curvedEdges), curvedToggleKnob: knobStyle(st.curvedEdges)
+    };
+  }
+}
+</script>
+</body>
+</html>

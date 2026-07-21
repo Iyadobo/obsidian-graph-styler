@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.map
+.DS_Store
+.test-vault/
+graph-styler-*.zip

@@ -36,6 +36,11 @@ interface GlobePatch {
   phase: number;
 }
 
+export interface ViewState3D {
+  position: [number, number, number];
+  target: [number, number, number];
+}
+
 export class ThreeDimensionalGraphRenderer {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -62,6 +67,7 @@ export class ThreeDimensionalGraphRenderer {
     private readonly data: GraphData,
     private readonly settings: GraphStylerSettings,
     private readonly openNode: (node: GraphNode) => void,
+    restore: ViewState3D | null = null,
   ) {
     const canvas = this.container.createEl("canvas", {
       cls: "graph-styler-three-canvas",
@@ -90,6 +96,11 @@ export class ThreeDimensionalGraphRenderer {
     this.buildStarfield();
     this.buildGraph();
     this.fitCamera();
+    if (restore) {
+      this.camera.position.set(...restore.position);
+      this.controls.target.set(...restore.target);
+      this.controls.update();
+    }
 
     canvas.addEventListener("pointerdown", (event) => {
       this.pointerStart = { x: event.clientX, y: event.clientY };
@@ -103,6 +114,13 @@ export class ThreeDimensionalGraphRenderer {
     this.resizeObserver.observe(this.container);
     this.resize();
     this.renderer.setAnimationLoop((timestamp) => this.animate(timestamp));
+  }
+
+  getViewState(): ViewState3D {
+    return {
+      position: this.camera.position.toArray() as [number, number, number],
+      target: this.controls.target.toArray() as [number, number, number],
+    };
   }
 
   destroy(): void {

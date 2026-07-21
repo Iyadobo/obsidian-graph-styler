@@ -43,7 +43,7 @@ export default class GraphStylerPlugin extends Plugin {
   }
 
   onunload(): void {
-    this.app.workspace.detachLeavesOfType(GRAPH_STYLER_VIEW_TYPE);
+    // Obsidian guideline: don't detach leaves in onunload, so the user's layout survives plugin updates.
   }
 
   async activateView(): Promise<void> {
@@ -56,7 +56,8 @@ export default class GraphStylerPlugin extends Plugin {
   async replaceSettings(settings: GraphStylerSettings): Promise<void> {
     this.settings = mergeSettings(settings);
     await this.saveData(this.settings);
-    this.refreshViews(true);
+    // Debounced: rebuilding immediately would destroy in-graph rail controls mid-drag.
+    this.refreshViews(false);
   }
 
   async patchSettings(patch: Partial<GraphStylerSettings>): Promise<void> {

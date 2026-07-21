@@ -163,6 +163,16 @@
   stroke-width: 2px;
 }
 
+.graph-styler-node,
+.graph-styler-edge-layer path {
+  transition: opacity 140ms ease;
+}
+
+.graph-styler-svg.has-hover .graph-styler-node:not(.is-related),
+.graph-styler-svg.has-hover .graph-styler-edge-layer path:not(.is-related) {
+  opacity: 0.16;
+}
+
 .graph-styler-node-label {
   pointer-events: none;
   font-family: var(--font-interface, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
@@ -705,6 +715,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .graph-styler-node-shape,
+  .graph-styler-node,
+  .graph-styler-edge-layer path,
   .graph-styler-icon-button,
   .graph-styler-filter {
     transition: none;

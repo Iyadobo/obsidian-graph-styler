@@ -7,14 +7,22 @@ interface Point {
   y: number;
 }
 
+export interface ViewState2D {
+  zoom: number;
+  pan: Point;
+}
+
 export class TwoDimensionalGraphRenderer {
   private readonly svg: SVGSVGElement;
   private readonly viewport: SVGGElement;
   private readonly nodeElements = new Map<string, SVGGElement>();
   private readonly labelElements = new Map<string, SVGTextElement>();
+  private readonly adjacency = new Map<string, Set<string>>();
   private readonly resizeObserver: ResizeObserver;
   private zoom = 1;
   private pan: Point = { x: 0, y: 0 };
+  private autoFit = true;
+  private hoveredId: string | null = null;
   private draggingNode: GraphNode | null = null;
   private panning = false;
   private pointerStart: Point = { x: 0, y: 0 };
@@ -26,6 +34,7 @@ export class TwoDimensionalGraphRenderer {
     private readonly data: GraphData,
     private readonly settings: GraphStylerSettings,
     private readonly openNode: (node: GraphNode) => void,
+    restore: ViewState2D | null = null,
   ) {
     this.svg = document.createElementNS(SVG_NAMESPACE, "svg");
     this.svg.setAttribute("class", "graph-styler-svg");
@@ -36,9 +45,19 @@ export class TwoDimensionalGraphRenderer {
     this.container.append(this.svg);
     this.draw();
     this.bindInteractions();
+    if (restore) {
+      this.autoFit = false;
+      this.zoom = restore.zoom;
+      this.pan = { ...restore.pan };
+      this.applyTransform();
+    }
     this.resizeObserver = new ResizeObserver(() => this.fitGraph());
     this.resizeObserver.observe(this.container);
     window.requestAnimationFrame(() => this.fitGraph());
+  }
+
+  getViewState(): ViewState2D {
+    return { zoom: this.zoom, pan: { ...this.pan } };
   }
 
   destroy(): void {
@@ -64,6 +83,8 @@ export class TwoDimensionalGraphRenderer {
       path.dataset.source = edge.source.id;
       path.dataset.target = edge.target.id;
       edgeLayer.append(path);
+      this.addAdjacency(edge.source.id, edge.target.id);
+      this.addAdjacency(edge.target.id, edge.source.id);
     });
 
     for (const node of this.data.nodes) {
@@ -179,6 +200,37 @@ export class TwoDimensionalGraphRenderer {
       this.panning = false;
       this.svg.removeClass("is-panning");
     });
+
+    this.svg.addEventListener("pointerover", (event) => {
+      if (this.draggingNode || this.panning) return;
+      const target = (event.target as Element).closest<SVGGElement>(".graph-styler-node");
+      const nodeId = target?.dataset.nodeId ?? null;
+      if (nodeId === this.hoveredId) return;
+      this.hoveredId = nodeId;
+      this.applyHoverHighlight(nodeId);
+    });
+    this.svg.addEventListener("pointerleave", () => {
+      this.hoveredId = null;
+      this.applyHoverHighlight(null);
+    });
+  }
+
+  private addAdjacency(from: string, to: string): void {
+    const related = this.adjacency.get(from) ?? new Set<string>();
+    related.add(to);
+    this.adjacency.set(from, related);
+  }
+
+  private applyHoverHighlight(nodeId: string | null): void {
+    this.svg.classList.toggle("has-hover", nodeId !== null);
+    const related = nodeId ? this.adjacency.get(nodeId) ?? new Set<string>() : null;
+    for (const [id, element] of this.nodeElements) {
+      element.classList.toggle("is-related", nodeId !== null && (id === nodeId || related?.has(id) === true));
+    }
+    const paths = this.viewport.querySelectorAll<SVGPathElement>(".graph-styler-edge-layer path");
+    paths.forEach((path) => {
+      path.classList.toggle("is-related", nodeId !== null && (path.dataset.source === nodeId || path.dataset.target === nodeId));
+    });
   }
 
   private redrawPositions(): void {
@@ -193,7 +245,7 @@ export class TwoDimensionalGraphRenderer {
   }
 
   private fitGraph(): void {
-    if (this.data.nodes.length === 0) return;
+    if (!this.autoFit || this.data.nodes.length === 0) return;
     const rect = this.svg.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const xs = this.data.nodes.map((node) => node.x);

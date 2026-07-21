@@ -1,9 +1,9 @@
 import { ItemView, Notice, setIcon, type WorkspaceLeaf } from "obsidian";
 import { buildGraphData } from "./graph-data";
 import type GraphStylerPlugin from "./main";
-import { TwoDimensionalGraphRenderer } from "./renderer-2d";
-import { ThreeDimensionalGraphRenderer } from "./renderer-3d";
-import type { GraphFilters, GraphNode, GraphStylerSettings } from "./types";
+import { TwoDimensionalGraphRenderer, type ViewState2D } from "./renderer-2d";
+import { ThreeDimensionalGraphRenderer, type ViewState3D } from "./renderer-3d";
+import type { GraphData, GraphFilters, GraphNode, GraphStylerSettings } from "./types";
 
 export const GRAPH_STYLER_VIEW_TYPE = "graph-styler-view";
 
@@ -23,6 +23,11 @@ export class GraphStylerView extends ItemView {
   private renderer: DisposableRenderer | null = null;
   private refreshTimer: number | null = null;
   private railCollapsed = false;
+  private savedView2D: ViewState2D | null = null;
+  private savedView3D: ViewState3D | null = null;
+  private lastData: GraphData | null = null;
+  private readonly positionCache = new Map<string, { x: number; y: number; z: number }>();
+  private layoutKey = "";
   private readonly filterButtons = new Map<keyof GraphFilters, HTMLButtonElement>();
   private readonly filters: GraphFilters = {
     tagRules: true,
@@ -81,7 +86,6 @@ export class GraphStylerView extends ItemView {
     if (immediate) {
       this.refreshTimer = null;
       this.refresh();
-      this.createControlRail();
       return;
     }
     this.refreshTimer = window.setTimeout(() => {
@@ -92,11 +96,44 @@ export class GraphStylerView extends ItemView {
 
   private refresh(): void {
     if (!this.stageEl?.isConnected) return;
+    if (this.renderer instanceof TwoDimensionalGraphRenderer) this.savedView2D = this.renderer.getViewState();
+    else if (this.renderer instanceof ThreeDimensionalGraphRenderer) this.savedView3D = this.renderer.getViewState();
     this.renderer?.destroy();
     this.renderer = null;
     this.stageEl.empty();
 
+    const settings = this.plugin.settings;
+    const layoutKey = [
+      settings.layoutSpacing,
+      settings.linkDistance,
+      settings.nodeRepulsion,
+      this.filters.tagRules,
+      this.filters.attachments,
+      this.filters.existingFiles,
+    ].join("|");
+    if (layoutKey !== this.layoutKey) {
+      // Layout inputs changed: let the graph re-settle and the 2D camera refit.
+      this.layoutKey = layoutKey;
+      this.positionCache.clear();
+      this.savedView2D = null;
+    } else if (this.lastData) {
+      for (const node of this.lastData.nodes) {
+        this.positionCache.set(node.id, { x: node.x, y: node.y, z: node.z });
+      }
+    }
+
     const data = buildGraphData(this.app, this.plugin.settings.colorGroups, this.filters, this.plugin.settings);
+    // Reapply remembered 2D positions (including manual drags) so re-renders don't scramble the layout.
+    // ponytail: new nodes keep their fresh relaxed spots and may overlap cached ones until layout settings change.
+    for (const node of data.nodes) {
+      const cached = this.positionCache.get(node.id);
+      if (cached) {
+        node.x = cached.x;
+        node.y = cached.y;
+        node.z = cached.z;
+      }
+    }
+    this.lastData = data;
     const visibleText = `${data.nodes.length.toLocaleString()} node${data.nodes.length === 1 ? "" : "s"}`;
     this.countEl.setText(data.truncated ? `${visibleText} · top ${data.nodes.length.toLocaleString()} of ${data.totalNodes.toLocaleString()}` : visibleText);
     this.modeEl.setText(this.plugin.settings.view3D ? "3D" : "2D");
@@ -115,16 +152,16 @@ export class GraphStylerView extends ItemView {
 
     if (this.plugin.settings.view3D) {
       try {
-        this.renderer = new ThreeDimensionalGraphRenderer(this.stageEl, data, this.plugin.settings, openNode);
+        this.renderer = new ThreeDimensionalGraphRenderer(this.stageEl, data, this.plugin.settings, openNode, this.savedView3D);
       } catch (error) {
         console.error("Graph Styler: WebGL renderer failed", error);
         this.stageEl.empty();
         this.modeEl.setText("2D fallback");
         new Notice("Graph Styler could not start WebGL, so this view is using 2D.");
-        this.renderer = new TwoDimensionalGraphRenderer(this.stageEl, data, this.plugin.settings, openNode);
+        this.renderer = new TwoDimensionalGraphRenderer(this.stageEl, data, this.plugin.settings, openNode, this.savedView2D);
       }
     } else {
-      this.renderer = new TwoDimensionalGraphRenderer(this.stageEl, data, this.plugin.settings, openNode);
+      this.renderer = new TwoDimensionalGraphRenderer(this.stageEl, data, this.plugin.settings, openNode, this.savedView2D);
     }
     this.createControlRail();
   }
